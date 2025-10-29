@@ -1,0 +1,215 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🍳 Recipe Recommendation Web App</title>
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      margin: 0;
+      padding: 0;
+      background-color: #fff8f2;
+      color: #333;
+    }
+    header {
+      text-align: center;
+      background-color: #ff7043;
+      color: white;
+      padding: 20px 0;
+      font-size: 2em;
+      font-weight: bold;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    }
+    .container {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 20px;
+      padding: 30px;
+    }
+    .recipe-card {
+      background: #fff;
+      border-radius: 15px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+      overflow: hidden;
+      transition: transform 0.3s;
+      cursor: pointer;
+    }
+    .recipe-card:hover {
+      transform: scale(1.05);
+    }
+    .recipe-card img {
+      width: 100%;
+      height: 200px;
+      object-fit: cover;
+    }
+    .recipe-info {
+      padding: 15px;
+      text-align: center;
+    }
+    .recipe-info h3 {
+      margin: 10px 0;
+      color: #ff7043;
+      font-size: 1.2em;
+    }
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 10;
+      padding-top: 60px;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      overflow: auto;
+      background-color: rgba(0,0,0,0.7);
+    }
+    .modal-content {
+      background-color: #fff;
+      margin: auto;
+      padding: 20px;
+      border-radius: 10px;
+      width: 90%;
+      max-width: 600px;
+      animation: slideDown 0.3s ease;
+    }
+    @keyframes slideDown {
+      from { transform: translateY(-50px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .close {
+      color: #aaa;
+      float: right;
+      font-size: 28px;
+      cursor: pointer;
+    }
+    .close:hover {
+      color: #ff7043;
+    }
+    h2, h3, h4 {
+      color: #ff7043;
+    }
+    ul {
+      padding-left: 20px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>🍽️ Recipe Recommendation Web App</header>
+
+  <div class="container" id="recipeContainer"></div>
+
+  <!-- Recipe Modal -->
+  <div id="recipeModal" class="modal">
+    <div class="modal-content">
+      <span class="close" id="closeModal">&times;</span>
+      <h2 id="recipeTitle"></h2>
+      <img id="recipeImage" src="" alt="" style="width:100%; border-radius:10px; margin-bottom:10px;">
+      <h3>Ingredients:</h3>
+      <ul id="recipeIngredients"></ul>
+      <h3>Instructions:</h3>
+      <p id="recipeInstructions"></p>
+      <div class="recommendations">
+        <h4>Similar Recipes:</h4>
+        <ul id="recommendList"></ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const recipes = [
+      {
+        name: "Creamy Pasta Alfredo",
+        image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRsNobsgh18y1843Orw2FsmRULoclDTJOg3iA&s",
+        ingredients: ["Pasta", "Cream", "Butter", "Garlic", "Parmesan Cheese"],
+        instructions: "Boil pasta. In a pan, melt butter, sauté garlic, add cream and cheese. Mix pasta and serve hot.",
+        similar: ["Garlic Bread", "White Sauce Pasta", "Cheese Penne"]
+      },
+      {
+        name: "Margherita Pizza",
+        image: "https://www.indianhealthyrecipes.com/wp-content/uploads/2015/10/pizza-recipe-1.jpg",
+        ingredients: ["Pizza dough", "Tomato sauce", "Mozzarella", "Basil"],
+        instructions: "Spread sauce on dough, top with mozzarella and basil, bake at 220°C for 10–12 mins.",
+        similar: ["Veggie Pizza", "Cheese Burst Pizza", "Paneer Pizza"]
+      },
+      {
+        name: "Chocolate Lava Cake",
+        image: "https://daddysbakery.in/wp-content/uploads/2019/01/Choco-Lava-Cake.jpg",
+        ingredients: ["Flour", "Cocoa Powder", "Sugar", "Butter", "Eggs", "Chocolate"],
+        instructions: "Mix ingredients, pour in ramekins, bake at 200°C for 12 mins, serve warm with ice cream.",
+        similar: ["Brownies", "Chocolate Cake", "Cupcakes"]
+      },
+      {
+        name: "Paneer Butter Masala",
+        image: "https://myfoodstory.com/wp-content/uploads/2024/10/Dhaba-style-Paneer-Masala-3.jpg",
+        ingredients: ["Paneer", "Tomatoes", "Butter", "Cream", "Spices"],
+        instructions: "Blend tomato gravy, add butter and spices, cook paneer cubes in sauce, serve with naan.",
+        similar: ["Shahi Paneer", "Butter Chicken", "Dal Makhani"]
+      },
+      {
+        name: "Veg Biryani",
+        image: "https://www.sharmispassions.com/wp-content/uploads/2022/03/VegBiryani4.jpg",
+        ingredients: ["Basmati Rice", "Vegetables", "Spices", "Yogurt", "Fried Onions"],
+        instructions: "Layer rice with masala veggies, steam cook, garnish with coriander and onions.",
+        similar: ["Chicken Biryani", "Jeera Rice", "Pulav"]
+      },
+      {
+        name: "Pancakes with Maple Syrup",
+        image: "https://cdn.loveandlemons.com/wp-content/uploads/2022/09/oatmeal-pancakes-1.jpg",
+        ingredients: ["Flour", "Milk", "Eggs", "Sugar", "Maple Syrup"],
+        instructions: "Mix batter, cook pancakes on a griddle, serve with maple syrup and butter.",
+        similar: ["Waffles", "French Toast", "Banana Pancakes"]
+      },
+      {
+        name: "Caesar Salad",
+        image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRt6emBs4NVbYfIJX66wa5MOq6d-2IOzXj2JA&s",
+        ingredients: ["Lettuce", "Croutons", "Parmesan", "Caesar Dressing"],
+        instructions: "Toss lettuce with dressing, add croutons and parmesan, serve chilled.",
+        similar: ["Greek Salad", "Veg Salad", "Fruit Salad"]
+      },
+      {
+        name: "Strawberry Smoothie",
+        image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQpKtudQcav0qQJUqsV3cai9mwvFpSIKLrU6g&s",
+        ingredients: ["Strawberries", "Milk", "Honey", "Ice Cubes"],
+        instructions: "Blend all ingredients until smooth, pour into glass, garnish with strawberry slice.",
+        similar: ["Banana Smoothie", "Mango Lassi", "Chocolate Shake"]
+      }
+    ];
+
+    const container = document.getElementById("recipeContainer");
+    const modal = document.getElementById("recipeModal");
+    const closeModal = document.getElementById("closeModal");
+
+    recipes.forEach((r) => {
+      const card = document.createElement("div");
+      card.classList.add("recipe-card");
+      card.innerHTML = `
+        <img src="${r.image}" alt="${r.name}">
+        <div class="recipe-info">
+          <h3>${r.name}</h3>
+        </div>
+      `;
+      card.addEventListener("click", () => openRecipe(r));
+      container.appendChild(card);
+    });
+
+    function openRecipe(recipe) {
+      modal.style.display = "block";
+      document.getElementById("recipeTitle").textContent = recipe.name;
+      document.getElementById("recipeImage").src = recipe.image;
+      document.getElementById("recipeIngredients").innerHTML =
+        recipe.ingredients.map(i => `<li>${i}</li>`).join("");
+      document.getElementById("recipeInstructions").textContent = recipe.instructions;
+      document.getElementById("recommendList").innerHTML =
+        recipe.similar.map(r => `<li>${r}</li>`).join("");
+    }
+
+    closeModal.onclick = () => modal.style.display = "none";
+    window.onclick = (e) => { if (e.target == modal) modal.style.display = "none"; };
+  </script>
+
+</body>
+</html>
